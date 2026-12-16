@@ -220,7 +220,7 @@ td.n{font-variant-numeric:tabular-nums;font-weight:600}
 .empty{padding:48px 0;text-align:center;color:var(--mute)}
 </style>
 <section class="sec" style="padding-bottom:0;padding-inline:0">
-  <div class="wrap"><header style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline"><h2>Danh sách creative</h2><p class="mute" style="margin:0">Bấm tiêu đề cột để sắp xếp. Bản chỉ xem — dữ liệu cập nhật khi xuất lại data.json.</p></header></div>
+  <div class="wrap"><header style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline"><h2>Danh sách creative</h2><p class="mute" style="margin:0">Bấm tiêu đề cột để sắp xếp. Thêm hoặc sửa dữ liệu trong Google Sheet, trang tự cập nhật sau khoảng 1 phút.</p></header></div>
   <div class="bar2"><div class="wrap">
     <div class="filters">
       <input type="search" id="q" placeholder="Tìm hook, ad ID, ghi chú…">
@@ -272,7 +272,7 @@ footer{padding-block:28px 48px;color:var(--mute);font-size:13px}
       <div class="mute" id="csvMsg"></div></div>
   </div>
 </section>
-<footer class="wrap">Ngưỡng Winner bạn chỉnh được lưu trên trình duyệt này. Dữ liệu lấy từ file data.json trong repo.</footer>
+<footer class="wrap">Ngưỡng Winner bạn chỉnh được lưu trên trình duyệt này. Dữ liệu đọc trực tiếp từ Google Sheet <a class="lk" href="https://docs.google.com/spreadsheets/d/1K6x7SgfQw3NLY5jxW86dBQxLwc7T7MBdiVwMIMtF_vE/edit" target="_blank" rel="noopener">Ads Tracker – Dữ liệu ↗</a>.</footer>
 
 <style>
 dialog{border:1px solid var(--line);border-radius:12px;padding:0;width:min(720px,94vw);background:var(--bg);color:var(--ink)}
@@ -600,8 +600,10 @@ const _imp=async()=>{const rows=parseCsv($('#csvIn').value.trim());if(rows.lengt
 
 /* ---------- load static data ---------- */
 render();
-fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{ads=d.ads||[];sums={};(d.summaries||[]).forEach(x=>sums[x.brand||x.id]=x);
-  $('#sync').textContent='Dữ liệu xuất ngày '+fmt(d.exported||'');render()}).catch(()=>{$('#sync').textContent='Không tải được data.json'});
+const load=(u)=>fetch(u,{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(r.status));
+const apply=(d,label)=>{ads=d.ads||[];sums={};(d.summaries||[]).forEach(x=>sums[x.brand||x.id]=x);$('#sync').textContent=label;render()};
+load('/api/data').then(d=>apply(d,'● Google Sheet · cập nhật '+fmt(d.exported||'')))
+  .catch(()=>load('data.json').then(d=>apply(d,'Bản lưu '+fmt(d.exported||'')+' (chưa đọc được Sheet)')).catch(()=>{$('#sync').textContent='Không tải được dữ liệu'}));
 }
 </script>
 </body>
