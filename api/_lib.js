@@ -1,5 +1,5 @@
 // Dùng chung cho các hàm /api: gọi Apify, cache kết quả, chuẩn hoá dữ liệu 3 nguồn.
-const TOKEN = process.env.APIFY_TOKEN;
+const TOKEN = (process.env.APIFY_TOKEN || process.env.APIFY_API_TOKEN || process.env.APIFY_KEY || process.env.APIFY || process.env.APIFY_API_KEY || process.env.apify_token || '').trim();
 const API = 'https://api.apify.com/v2';
 const STORE = process.env.CACHE_STORE || 'ads-tracker-cache';
 const CACHE_HOURS = Number(process.env.CACHE_HOURS || 24);
