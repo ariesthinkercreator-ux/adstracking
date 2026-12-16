@@ -60,12 +60,16 @@ pre,.scroll{overflow-x:auto}
 .kpi b{display:block;font-family:Spectral,serif;font-size:42px;font-weight:500;line-height:1.05}
 .kpi .l{font-size:14px;font-weight:500;margin-top:4px}
 .kpi .d{font-size:13px;color:var(--mute)}
+.hs{display:flex;gap:8px;margin-top:22px;max-width:720px}.hs input{min-height:52px;font-size:17px;border-radius:10px}.hs button{min-height:52px;padding:0 22px}
+.chipsB{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chipsB button{min-height:34px;font-size:13px;border-radius:99px;padding:0 12px}.chipsB button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .kpi.on b{color:var(--on)}.kpi.acc b{color:var(--acc)}.kpi.warn b{color:var(--warn)}
 </style>
 <header class="wrap hero">
   <div class="eyebrow" id="eyebrow">Báo cáo quảng cáo đối thủ</div>
   <h1 id="headline">Theo dõi quảng cáo đối thủ</h1>
   <p id="lede">Nguồn: Meta Ad Library, Google Ads Transparency Center, TikTok Creative Center.</p>
+  <form class="hs" id="hs" role="search"><input type="search" id="heroQ" placeholder="Tìm thương hiệu, nội dung quảng cáo, ad ID…" aria-label="Tìm kiếm quảng cáo"><button class="pri" type="submit">Tìm</button></form>
+  <div class="chipsB" id="chipsB"></div>
   <div class="kpis" id="kpis"></div>
 </header>
 
@@ -220,7 +224,7 @@ td.n{font-variant-numeric:tabular-nums;font-weight:600}
 .empty{padding:48px 0;text-align:center;color:var(--mute)}
 </style>
 <section class="sec" style="padding-bottom:0;padding-inline:0">
-  <div class="wrap"><header style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline"><h2>Danh sách creative</h2><p class="mute" style="margin:0">Bấm tiêu đề cột để sắp xếp. Thêm hoặc sửa dữ liệu trong Google Sheet, trang tự cập nhật sau khoảng 1 phút.</p></header></div>
+  <div class="wrap"><header style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline"><h2>Danh sách creative</h2><p class="mute" style="margin:0">Bấm tiêu đề cột để sắp xếp. Bấm tiêu đề cột để sắp xếp.</p></header></div>
   <div class="bar2"><div class="wrap">
     <div class="filters">
       <input type="search" id="q" placeholder="Tìm hook, ad ID, ghi chú…">
@@ -272,7 +276,7 @@ footer{padding-block:28px 48px;color:var(--mute);font-size:13px}
       <div class="mute" id="csvMsg"></div></div>
   </div>
 </section>
-<footer class="wrap">Ngưỡng Winner bạn chỉnh được lưu trên trình duyệt này. Dữ liệu đọc trực tiếp từ Google Sheet <a class="lk" href="https://docs.google.com/spreadsheets/d/1K6x7SgfQw3NLY5jxW86dBQxLwc7T7MBdiVwMIMtF_vE/edit" target="_blank" rel="noopener">Ads Tracker – Dữ liệu ↗</a>.</footer>
+<footer class="wrap">Ngưỡng Winner bạn chỉnh được lưu trên trình duyệt này. Nguồn: Meta Ad Library, Google Ads Transparency Center, TikTok Creative Center.</footer>
 
 <style>
 dialog{border:1px solid var(--line);border-radius:12px;padding:0;width:min(720px,94vw);background:var(--bg);color:var(--ink)}
@@ -378,6 +382,7 @@ function renderOverview(){
     .map(([c,v,l,d])=>`<div class="kpi ${c}"><b>${v}</b><div class="l">${l}</div><div class="d">${d}</div></div>`).join('');
   const bs=[...new Set(ads.map(a=>a.brand))].sort(),cur=BR();
   $('#brand').innerHTML='<option value="">Tất cả thương hiệu</option>'+bs.map(b=>`<option${b===cur?' selected':''}>${esc(b)}</option>`).join('');
+  $('#chipsB').innerHTML=bs.length?'<span class="mute" style="align-self:center">Thương hiệu:</span>'+[['','Tất cả'],...bs.map(b=>[b,b])].map(([v,l])=>`<button type="button" data-b="${esc(v)}" aria-pressed="${v===cur}">${esc(l)}</button>`).join(''):'';
   renderCompare(L,act);renderAge(act);renderWeeks(L);renderFormat(act);renderTop(act);
 }
 
@@ -534,6 +539,10 @@ const byId=id=>ads.find(a=>a.id===id);
 
 /* ---------- events ---------- */
 $('#brand').addEventListener('input',render);
+$('#hs').addEventListener('submit',e=>{e.preventDefault();$('#q').value=$('#heroQ').value;renderView();document.querySelector('.bar2').scrollIntoView({behavior:'smooth'})});
+$('#heroQ').addEventListener('input',()=>{$('#q').value=$('#heroQ').value;renderView()});
+$('#q').addEventListener('input',()=>{$('#heroQ').value=$('#q').value});
+$('#chipsB').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('#brand').value=b.dataset.b;render()});
 ['q','fP','fS','fF','fT','d1','d2'].forEach(i=>$('#'+i).addEventListener('input',renderView));
 $('#reset').onclick=()=>{['q','fP','fS','fF','fT','d1','d2'].forEach(i=>$('#'+i).value='');renderView()};
 document.querySelectorAll('.tabs [data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('.tabs [data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderView()});
@@ -600,10 +609,9 @@ const _imp=async()=>{const rows=parseCsv($('#csvIn').value.trim());if(rows.lengt
 
 /* ---------- load static data ---------- */
 render();
-const load=(u)=>fetch(u,{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(r.status));
-const apply=(d,label)=>{ads=d.ads||[];sums={};(d.summaries||[]).forEach(x=>sums[x.brand||x.id]=x);$('#sync').textContent=label;render()};
-load('/api/data').then(d=>apply(d,'● Google Sheet · cập nhật '+fmt(d.exported||'')))
-  .catch(()=>load('data.json').then(d=>apply(d,'Bản lưu '+fmt(d.exported||'')+' (chưa đọc được Sheet)')).catch(()=>{$('#sync').textContent='Không tải được dữ liệu'}));
+fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{ads=d.ads||[];sums={};(d.summaries||[]).forEach(x=>sums[x.brand||x.id]=x);
+  $('#sync').textContent='Dữ liệu cập nhật '+fmt(d.exported||'');render()}).catch(()=>{$('#sync').textContent='Không tải được dữ liệu'});
+
 }
 </script>
 </body>
