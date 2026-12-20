@@ -41,22 +41,24 @@ const slug = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ
 // Phân tích ô tìm kiếm: tên thương hiệu, tên miền, link fanpage
 function parseQuery(raw) {
   const q = String(raw || '').trim().slice(0, 100);
-  let label = q, domain = '', fbPage = '';
+  let label = q, domain = '', fbPage = '', adsLib = '';
   const url = /^https?:\/\//i.test(q) ? q : (/^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(q) ? 'https://' + q : '');
   if (url) {
     try {
       const u = new URL(url), host = u.hostname.replace(/^www\.|^m\./, '');
-      if (/facebook\.com$|instagram\.com$/.test(host)) { fbPage = u.origin + u.pathname; label = u.pathname.split('/').filter(Boolean)[0] || q }
+      if (/facebook\.com$/.test(host) && /^\/ads\/library/.test(u.pathname)) { adsLib = u.href; label = u.searchParams.get('q') || ('page-' + (u.searchParams.get('view_all_page_id') || 'ads')) }
+      else if (/facebook\.com$|instagram\.com$/.test(host)) { fbPage = u.origin + u.pathname; label = u.pathname.split('/').filter(Boolean)[0] || q }
       else { domain = host; label = host.split('.')[0] }
     } catch { }
   }
-  return { q, label, domain, fbPage };
+  if (!url && /^\d{6,20}$/.test(q)) { adsLib = `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&media_type=all&view_all_page_id=${q}`; label = 'page-' + q }
+  return { q, label, domain, fbPage, adsLib };
 }
 
 function inputs(p, country) {
   return {
     meta: {
-      ...(p.fbPage ? { pageUrls: [p.fbPage] } : { searchQueries: [p.label] }),
+      ...(p.adsLib ? { adsLibraryUrls: [p.adsLib] } : p.fbPage ? { pageUrls: [p.fbPage] } : { searchQueries: [p.label] }),
       country, activeStatus: 'active', mediaType: 'all', maxAds: 200, sortBy: 'impressions',
     },
     google: {
@@ -89,7 +91,7 @@ function normMeta(it, p, checked) {
   const adv = pick(it, 'pageName', 'page_name');
   return {
     id: 'm' + id, platform: 'Meta', brand: p.label, advertiser: adv,
-    own: !!p.fbPage || norm(adv).includes(norm(p.label)) || norm(pick(it, 'pageUrl')).includes(norm(p.label)),
+    own: !!p.fbPage || !!p.adsLib || norm(adv).includes(norm(p.label)) || norm(pick(it, 'pageUrl')).includes(norm(p.label)),
     start: toDate(pick(it, 'startDate', 'start_date')), end: toDate(pick(it, 'endDate')),
     status: pick(it, 'isActive') === false ? 'stopped' : 'active', checked,
     format: video ? 'video' : Number(pick(it, 'cardsCount')) > 1 ? 'carousel' : 'image',

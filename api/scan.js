@@ -8,7 +8,7 @@ module.exports = async (req, res) => {
     const p = L.parseQuery(src.q);
     if (!p.q) return L.send(res, 400, { error: 'Nhập tên thương hiệu, tên miền hoặc link fanpage.' });
     const country = /^[A-Z]{2}$/.test(String(src.country || '').toUpperCase()) ? String(src.country).toUpperCase() : 'VN';
-    const key = `scan-${country}-${L.slug(p.fbPage || p.domain || p.label)}`;
+    const key = `scan-${country}-${L.slug(p.adsLib ? 'adslib-' + (p.adsLib.match(/view_all_page_id=(\d+)/) || [, p.label])[1] : p.fbPage || p.domain || p.label)}`;
 
     const cached = await L.kvGet(key);
     const fresh = cached && cached.status === 'done' && Date.now() - cached.finishedAt < L.CACHE_HOURS * 3600e3;

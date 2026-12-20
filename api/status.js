@@ -15,7 +15,7 @@ module.exports = async (req, res) => {
       if (!r.id || DONE.includes(r.status)) return;
       const d = await L.apify(`/actor-runs/${r.id}`);
       r.status = d.data.status; r.datasetId = d.data.defaultDatasetId;
-      r.items = d.data.stats && d.data.stats.itemCount;
+      r.items = d.data.stats && d.data.stats.itemCount; r.msg = d.data.statusMessage || '';
     }));
     const allDone = Object.values(runs).every(r => !r.id || DONE.includes(r.status));
     if (!allDone) { await L.kvPut(key, rec); return L.send(res, 202, { key, status: 'running', runs, query: rec.query }) }
@@ -26,7 +26,7 @@ module.exports = async (req, res) => {
       const items = await L.apify(`/datasets/${r.datasetId}/items?clean=true&limit=1000`);
       const list = (Array.isArray(items) ? items : []).map(it => L.NORM[s](it, rec.query, checked)).filter(a => a.id.length > 1);
       const seen = new Set(); for (const a of list) if (!seen.has(a.id)) { seen.add(a.id); ads.push(a) }
-      sources[s] = { ok: true, count: seen.size, run: r.id };
+      sources[s] = { ok: true, count: seen.size, run: r.id, ...(seen.size ? {} : { note: String(r.msg || '').slice(0, 300) }) };
     }
     const out = { status: 'done', startedAt: rec.startedAt, finishedAt: Date.now(), checked, query: rec.query, sources, ads };
     await L.kvPut(key, out);

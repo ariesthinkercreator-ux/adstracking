@@ -648,6 +648,9 @@ async function scan(q,c,force){
     if(my!==polling)return;
     const when=new Date(d.finishedAt).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
     prog(Object.fromEntries(Object.entries(d.sources||{}).map(([k,v])=>[k,v.ok?{status:'SUCCEEDED',items:v.count}:{error:v.error}])),`Kết quả “${d.query.label}” · ${d.fromCache?'lưu lúc':'quét lúc'} ${when}`);
+    const notes=Object.entries(d.sources||{}).filter(([k,v])=>v.ok&&!v.count&&v.note).map(([k,v])=>`<div style="flex-basis:100%;font-size:13px;color:var(--mute)">${({meta:'Meta',google:'Google',tiktok:'TikTok'})[k]}: ${esc(/No Ads Library advertiser|Could not find the Ads Library page/i.test(v.note)?'Ads Library không tìm thấy page này. Vào Ads Library, mở trang quảng cáo của page rồi dán link có view_all_page_id (hoặc dán mã page dạng số).':v.note)}</div>`).join('');
+    const hid=ads.filter(a=>a.own===false).length;
+    $('#prog').insertAdjacentHTML('beforeend',notes+(hid&&$('#ownOnly').checked&&!ads.some(a=>a.own!==false)?`<div style="flex-basis:100%;font-size:13px">Tìm thấy ${hid} quảng cáo liên quan nhưng không thuộc thương hiệu này, đang bị ẩn. Bỏ tick “chỉ của thương hiệu” để xem.</div>`:''));
     $('#prog').insertAdjacentHTML('beforeend',' <button type="button" id="rescan" style="min-height:32px;font-size:13px">Quét lại</button>');
     $('#rescan').onclick=()=>scan(q,c,true);
     apply(d,`Dữ liệu trực tiếp · ${when}`);loadRecent();
