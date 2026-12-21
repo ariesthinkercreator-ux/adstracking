@@ -43,7 +43,7 @@ pre,.scroll{overflow-x:auto}
 @media(max-width:900px){.top{position:static}}
 </style>
 <nav class="top"><div class="wrap">
-  <div class="logo">Ads <span>Intelligence</span></div>
+  <div class="logo"><a href="/">Ads <span>Intelligence</span></a></div>
   <span id="sync">Đang kết nối dữ liệu…</span>
   <select id="brand" aria-label="Chọn thương hiệu"><option value="">Tất cả thương hiệu</option></select>
   
@@ -70,17 +70,52 @@ pre,.scroll{overflow-x:auto}
 .kpi.on b{color:var(--on)}.kpi.acc b{color:var(--acc)}.kpi.warn b{color:var(--warn)}
 </style>
 <header class="wrap hero">
-  <div class="eyebrow" id="eyebrow">Báo cáo quảng cáo đối thủ</div>
-  <h1 id="headline">Theo dõi quảng cáo đối thủ</h1>
-  <p id="lede">Gõ thương hiệu để quét trực tiếp Meta Ad Library, Google Ads Transparency Center và TikTok Creative Center.</p>
+  <div class="eyebrow" id="eyebrow">Thư viện quảng cáo đối thủ · Meta · Google · TikTok</div>
+  <h1 id="headline">Xem đối thủ đang chạy quảng cáo gì</h1>
+  <p id="lede">Gõ tên thương hiệu, tên miền hoặc link fanpage. Hệ thống quét trực tiếp Meta Ad Library, Google Ads Transparency Center và TikTok Creative Center, rồi lập báo cáo creative đang chạy, thời gian chạy và mẫu nào đáng chú ý.</p>
   <form class="hs" id="hs" role="search">
-    <input type="search" id="heroQ" placeholder="Tên thương hiệu, tên miền (hyperwork.vn) hoặc link fanpage" aria-label="Thương hiệu cần quét" required>
+    <input type="search" id="heroQ" placeholder="Tên thương hiệu, tenmien.vn hoặc link fanpage" aria-label="Thương hiệu cần quét" required>
     <select id="ctry" aria-label="Quốc gia" style="width:96px;min-height:52px"><option>VN</option><option>US</option><option>SG</option><option>TH</option><option>ID</option><option>MY</option><option>PH</option><option>GB</option><option>DE</option><option>FR</option><option>AU</option><option>JP</option></select>
     <button class="pri" type="submit" id="scanBtn">Quét quảng cáo</button></form>
   <div class="prog" id="prog" hidden></div>
   <div class="chipsB" id="chipsB"></div>
   <div class="kpis" id="kpis"></div>
 </header>
+
+<style>
+#kpis:empty{display:none}
+.prog[hidden],#report[hidden],#home[hidden]{display:none}
+.hs button{white-space:nowrap}
+.home{padding-block:8px 48px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:8px}
+.srcs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:20px}
+@media(max-width:820px){.steps,.srcs{grid-template-columns:minmax(0,1fr)}}
+.step{border-top:2px solid var(--ink);padding-top:14px}
+.step b{font-family:Spectral,serif;font-size:30px;color:var(--acc);font-weight:500;line-height:1}
+.step h3{font-size:19px;margin:8px 0 6px}
+.step p,.src p{margin:0;font-size:14px;color:var(--mute)}
+.src{border:1px solid var(--line);border-top:3px solid var(--c);border-radius:12px;padding:18px}
+.src h3{font-size:20px;color:var(--c);margin-bottom:6px}
+.src ul{margin:10px 0 0;padding-left:18px;font-size:14px}
+.home h2{margin:36px 0 14px}
+.logo a{color:inherit;text-decoration:none}
+</style>
+<section class="wrap home" id="home">
+  <h2>Cách hoạt động</h2>
+  <div class="steps">
+    <div class="step"><b>1</b><h3>Nhập thương hiệu</h3><p>Tên thương hiệu, tên miền website hoặc link fanpage / Ads Library. Chọn quốc gia quảng cáo hiển thị.</p></div>
+    <div class="step"><b>2</b><h3>Quét 3 thư viện</h3><p>Hệ thống quét song song Meta, Google và TikTok, thường mất 1–3 phút. Kết quả được lưu 24 giờ cho người tra sau.</p></div>
+    <div class="step"><b>3</b><h3>Đọc báo cáo</h3><p>So sánh nền tảng, tuổi creative, nhịp ra creative mới, xếp hạng Winner và danh sách từng mẫu quảng cáo kèm link gốc.</p></div>
+  </div>
+  <h2>Nguồn dữ liệu</h2>
+  <div class="srcs">
+    <div class="src" style="--c:var(--meta)"><h3>Meta Ad Library</h3><p>Facebook, Instagram, Messenger, Audience Network, Threads.</p><ul><li>Toàn bộ quảng cáo đang chạy</li><li>Ngày bắt đầu, vị trí hiển thị, nội dung</li></ul></div>
+    <div class="src" style="--c:var(--gg)"><h3>Google Ads Transparency</h3><p>Tìm kiếm, YouTube, Mua sắm, Maps, Play.</p><ul><li>Quảng cáo hiển thị trong 30 ngày</li><li>Ngày hiển thị đầu và cuối, định dạng</li></ul></div>
+    <div class="src" style="--c:var(--tt)"><h3>TikTok Creative Center</h3><p>Top Ads do nhà quảng cáo cho phép công khai.</p><ul><li>Video, CTR, lượt thích, ngân sách</li><li>Không phải toàn bộ quảng cáo TikTok</li></ul></div>
+  </div>
+</section>
+
+<div id="report" hidden>
 
 <style>
 :root{--meta:var(--acc);--gg:light-dark(#0b8a6f,#38c9a6);--tt:light-dark(#d1135a,#ff5c93)}
@@ -286,6 +321,7 @@ footer{padding-block:28px 48px;color:var(--mute);font-size:13px}
       <div class="mute" id="csvMsg"></div></div>
   </div>
 </section>
+</div>
 <footer class="wrap">Ngưỡng Winner bạn chỉnh được lưu trên trình duyệt này. Nguồn: Meta Ad Library, Google Ads Transparency Center, TikTok Creative Center.</footer>
 
 <style>
@@ -337,7 +373,7 @@ const FMT={video:'Video',image:'Ảnh',carousel:'Carousel',text:'Text / Search'}
 const STA={active:'Đang chạy',stopped:'Đã dừng'};
 const KEYS=['platform','brand','start','end','status','checked','format','adId','url','hook','cta','landing','tags','notes'];
 
-let SRC={},recent=[],ads=[],sums={},col=null,view='table',sortK='score',sortD=-1,editId=null,thumb='';
+let HAS=false,SRC={},recent=[],ads=[],sums={},col=null,view='table',sortK='score',sortD=-1,editId=null,thumb='';
 let CFG={pct:20,abs:60,min:2};
 try{Object.assign(CFG,JSON.parse(localStorage.getItem('adsCfg')||'{}'))}catch{}
 
@@ -378,6 +414,8 @@ const scoped=()=>ads.filter(a=>(!BR()||a.brand===BR())&&(!$('#ownOnly').checked|
 /* ---------- overview ---------- */
 function renderOverview(){
   prep();
+  $('#home').hidden=HAS;$('#report').hidden=!HAS;$('#brand').hidden=!HAS;
+  if(!HAS){$('#kpis').innerHTML='';renderRecent();return}
   const L=scoped(),act=L.filter(a=>a.status==='active');
   const win=act.filter(a=>tier(a)==='win'),watch=act.filter(a=>tier(a)==='watch');
   const ds=act.map(days).sort((x,y)=>x-y),med=ds.length?ds[Math.floor(ds.length/2)]:0;
@@ -620,7 +658,7 @@ const _imp=async()=>{const rows=parseCsv($('#csvIn').value.trim());if(rows.lengt
 render();
 const PLN={facebook:'facebook',instagram:'instagram',audience_network:'audience_network',messenger:'messenger',threads:'threads'};
 function apply(d,label){
-  ads=(d.ads||[]).map(a=>({...a}));SRC=d.sources||{};sums={};
+  HAS=true;ads=(d.ads||[]).map(a=>({...a}));SRC=d.sources||{};sums={};
   if(d.summaries)(d.summaries).forEach(x=>sums[x.brand||x.id]=x);
   else if(d.query){const b=d.query.label,own=ads.filter(a=>a.own!==false&&a.status==='active');
     const m=own.filter(a=>a.platform==='Meta'),g=own.filter(a=>a.platform==='Google'),cnt=(L,k)=>L.filter(a=>(a.placements||[]).some(p=>String(p).toLowerCase().replace(/\s+/g,'_').includes(k))).length;
@@ -662,7 +700,7 @@ function loadRecent(){fetch('/api/recent').then(r=>r.ok?r.json():{list:[]}).then
 const P=new URLSearchParams(location.search);
 loadRecent();
 if(P.get('q')){$('#heroQ').value=P.get('q');$('#ctry').value=P.get('c')||'VN';scan(P.get('q'),P.get('c')||'VN')}
-else fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>apply(d,'Bản mẫu: HyperWork · '+fmt(d.exported||''))).catch(()=>{$('#sync').textContent='Nhập thương hiệu để bắt đầu'});
+else $('#sync').textContent='';
 
 }
 </script>
