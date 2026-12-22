@@ -74,7 +74,7 @@ pre,.scroll{overflow-x:auto}
   <h1 id="headline">Xem đối thủ đang chạy quảng cáo gì</h1>
   <p id="lede">Gõ tên thương hiệu, tên miền hoặc link fanpage. Hệ thống quét trực tiếp Meta Ad Library, Google Ads Transparency Center và TikTok Creative Center, rồi lập báo cáo creative đang chạy, thời gian chạy và mẫu nào đáng chú ý.</p>
   <form class="hs" id="hs" role="search">
-    <input type="search" id="heroQ" placeholder="Tên thương hiệu, tenmien.vn hoặc link fanpage" aria-label="Thương hiệu cần quét" required>
+    <input type="search" id="heroQ" placeholder="Thương hiệu, tenmien.vn, link fanpage hoặc link TikTok Creative Center" aria-label="Thương hiệu cần quét" required>
     <select id="ctry" aria-label="Quốc gia" style="width:96px;min-height:52px"><option>VN</option><option>US</option><option>SG</option><option>TH</option><option>ID</option><option>MY</option><option>PH</option><option>GB</option><option>DE</option><option>FR</option><option>AU</option><option>JP</option></select>
     <button class="pri" type="submit" id="scanBtn">Quét quảng cáo</button></form>
   <div class="prog" id="prog" hidden></div>
@@ -103,7 +103,7 @@ pre,.scroll{overflow-x:auto}
 <section class="wrap home" id="home">
   <h2>Cách hoạt động</h2>
   <div class="steps">
-    <div class="step"><b>1</b><h3>Nhập thương hiệu</h3><p>Tên thương hiệu, tên miền website hoặc link fanpage / Ads Library. Chọn quốc gia quảng cáo hiển thị.</p></div>
+    <div class="step"><b>1</b><h3>Nhập thương hiệu</h3><p>Tên thương hiệu, tên miền, link fanpage / Ads Library, hoặc <b>link một mẫu TikTok Creative Center</b>: hệ thống đọc chi tiết mẫu đó rồi quét ngược thương hiệu qua landing page.</p></div>
     <div class="step"><b>2</b><h3>Quét 3 thư viện</h3><p>Hệ thống quét song song Meta, Google và TikTok, thường mất 1–3 phút. Kết quả được lưu 24 giờ cho người tra sau.</p></div>
     <div class="step"><b>3</b><h3>Đọc báo cáo</h3><p>So sánh nền tảng, tuổi creative, nhịp ra creative mới, xếp hạng Winner và danh sách từng mẫu quảng cáo kèm link gốc.</p></div>
   </div>
@@ -336,6 +336,32 @@ label.f{font-size:13px;font-weight:500;display:flex;flex-direction:column;gap:4p
 .fbtn{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
 #prev{max-height:120px;border-radius:6px;margin-top:6px}
 </style>
+<style>
+#ttd{width:min(860px,94vw)}
+#ttd .wrapd{display:grid;grid-template-columns:240px minmax(0,1fr);gap:22px;padding:22px}
+@media(max-width:640px){#ttd .wrapd{grid-template-columns:minmax(0,1fr)}}
+#ttd .cov{aspect-ratio:9/16;background:var(--soft);border-radius:10px;overflow:hidden;display:grid;place-items:center;color:var(--mute);font-size:13px}
+#ttd .cov img{width:100%;height:100%;object-fit:cover}
+#ttd h2{font-size:22px;margin:0 0 6px}
+.kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px 12px;font-size:14px;margin:12px 0}
+.kv dt{color:var(--mute)}.kv dd{margin:0;overflow-wrap:anywhere}
+.mets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0}
+.mets div{background:var(--soft);border-radius:8px;padding:10px}
+.mets b{display:block;font-family:Spectral,serif;font-size:22px;font-weight:500;color:var(--tt)}
+.mets span{font-size:12px;color:var(--mute)}
+@media(max-width:640px){.mets{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ttb{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.ttb a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;color:var(--acc);text-decoration:none;font-weight:500;font-size:14px}
+</style>
+<dialog id="ttd"><div class="wrapd"><div class="cov" id="ttCov">Video</div><div>
+  <div class="mute" style="font-size:13px">TikTok Creative Center · Top Ads</div>
+  <h2 id="ttCap">…</h2>
+  <div class="mets" id="ttMet"></div>
+  <dl class="kv" id="ttKv"></dl>
+  <div class="ttb" id="ttBtn"></div>
+  <div class="mute" id="ttMsg" style="font-size:13px;margin-top:8px"></div>
+</div></div><div style="padding:0 22px 18px;text-align:right"><button type="button" id="ttClose">Đóng</button></div></dialog>
+
 <dialog id="dlg"><form id="frm">
   <h2 id="dlgT">Thêm quảng cáo</h2>
   <div class="fg">
@@ -564,13 +590,13 @@ function renderView(){
       <td class="n">${days(a)}</td>
       <td>${pill(a)}<div>${flags(a)}</div></td>
       <td class="hook">${esc(a.hook)}${a.notes?`<div class="mute" style="font-size:13px">${esc(a.notes)}</div>`:''}</td>
-      <td><div class="rowact">${safeUrl(a.url)?`<a class="lk" href="${esc(a.url)}" target="_blank" rel="noopener">Xem ↗</a>`:''}</div></td>
+      <td><div class="rowact">${a.platform==='TikTok'?`<button data-tt="${esc(a.id.slice(1))}">Chi tiết</button>`:''}${safeUrl(a.url)?`<a class="lk" href="${esc(a.url)}" target="_blank" rel="noopener">Xem ↗</a>`:''}</div></td>
     </tr>`).join('')}</tbody></table></div>`;
   }else if(view==='grid'){
     v.innerHTML=`<div class="grid">${L.map(a=>`<article class="gc"><div class="img">${img(a,'')||FMT[a.format]}</div><div class="bd">
       <h4>${esc(a.hook)}</h4><div class="mute" style="font-size:13px">${esc(a.brand)} · ${esc(a.platform)} · ${days(a)} ngày</div>
       <div>${pill(a)}</div><div>${flags(a)}</div>
-      <div class="rowact" style="margin-top:auto">${safeUrl(a.url)?`<a class="lk" href="${esc(a.url)}" target="_blank" rel="noopener">Xem ad ↗</a>`:''}</div></div></article>`).join('')}</div>`;
+      <div class="rowact" style="margin-top:auto">${a.platform==='TikTok'?`<button data-tt="${esc(a.id.slice(1))}">Chi tiết</button>`:''}${safeUrl(a.url)?`<a class="lk" href="${esc(a.url)}" target="_blank" rel="noopener">Xem ad ↗</a>`:''}</div></div></article>`).join('')}</div>`;
   }else{
     const ref=L.reduce((m,a)=>endRef(a)>m?endRef(a):m,'0000'),s0=L.reduce((m,a)=>a.start<m?a.start:m,ref),span=Math.max(1,dd(s0,ref)+1);
     v.innerHTML=`<div class="tl"><div></div><div class="ax"><span>${fmt(s0)}</span><span>${fmt(ref)}</span></div>${L.slice().sort((a,b)=>a.start<b.start?-1:1).map(a=>{const l=dd(s0,a.start)/span*100,w=Math.max(.6,days(a)/span*100);
@@ -596,7 +622,8 @@ document.querySelectorAll('.tabs [data-v]').forEach(b=>b.onclick=()=>{view=b.dat
 [['cPct','pct'],['cAbs','abs'],['cMin','min']].forEach(([id,k])=>{const el=$('#'+id);el.value=CFG[k];
   el.addEventListener('change',()=>{const v=Number(el.value);if(v>0){CFG[k]=v;try{localStorage.setItem('adsCfg',JSON.stringify(CFG))}catch{}render()}})});
 $('#view').addEventListener('click',e=>{
-  const t=e.target.closest('[data-tog],[data-chk],[data-ed],th[data-k]');if(!t)return;
+  const t=e.target.closest('[data-tog],[data-chk],[data-ed],[data-tt],th[data-k]');if(!t)return;
+  if(t.dataset.tt){openTT(t.dataset.tt);return}
   if(t.tagName==='TH'){if(!t.dataset.k)return;sortD=sortK===t.dataset.k?-sortD:-1;sortK=t.dataset.k;renderView();return}
   if(t.dataset.tog){const a={...byId(t.dataset.tog)};a.status=a.status==='active'?'stopped':'active';a.end=a.status==='stopped'?(a.end||TODAY):'';a.checked=TODAY;save(a)}
   if(t.dataset.chk)save({...byId(t.dataset.chk),checked:TODAY});
@@ -691,10 +718,34 @@ async function scan(q,c,force){
     $('#prog').insertAdjacentHTML('beforeend',notes+(hid&&$('#ownOnly').checked&&!ads.some(a=>a.own!==false)?`<div style="flex-basis:100%;font-size:13px">Tìm thấy ${hid} quảng cáo liên quan nhưng không thuộc thương hiệu này, đang bị ẩn. Bỏ tick “chỉ của thương hiệu” để xem.</div>`:''));
     $('#prog').insertAdjacentHTML('beforeend',' <button type="button" id="rescan" style="min-height:32px;font-size:13px">Quét lại</button>');
     $('#rescan').onclick=()=>scan(q,c,true);
+    if(d.seed){const dom=d.seed.landingDomain;$('#prog').insertAdjacentHTML('afterbegin',`<div style="flex-basis:100%;font-size:14px">Mẫu TikTok → landing page <b>${esc(dom||'không có')}</b>${dom?` → đã quét thương hiệu này trên Meta và Google`:''}. <button type="button" id="seedOpen" style="min-height:32px;font-size:13px">Xem chi tiết mẫu</button></div>`);$('#seedOpen').onclick=()=>showTT(d.seed)}
     apply(d,`Dữ liệu trực tiếp · ${when}`);loadRecent();
+    if(d.seed)showTT(d.seed);
   }catch(e){prog({},'Không quét được: '+e.message)}
   finally{$('#scanBtn').disabled=false}
 }
+const TTN=v=>v===''||v==null?'—':esc(v);
+function showTT(d){
+  $('#ttCov').innerHTML=/^https:\/\//.test(d.cover||'')?`<img src="${esc(d.cover)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:'Video';
+  $('#ttCap').textContent=d.caption||'(Không có caption)';
+  $('#ttMet').innerHTML=[['CTR',d.ctr],['Ngân sách',d.budget],['Lượt thích',d.likes],['Bình luận',d.comments],['Chia sẻ',d.shares]].map(([l,v])=>`<div><b>${TTN(v)}</b><span>${l}</span></div>`).join('');
+  const brand=/^not mention/i.test(d.brand||'')?'Không gắn thương hiệu':d.brand;
+  const dom=(()=>{try{return new URL(d.landing).hostname.replace(/^www\./,'')}catch{return ''}})();
+  $('#ttKv').innerHTML=[['Thương hiệu',brand],['Khu vực',d.region],['Ngành',d.industry],['Mục tiêu',d.objective],['Landing page',d.landing?`<a class="lk" href="${esc(d.landing)}" target="_blank" rel="noopener">${esc(dom||d.landing)}</a>`:''],['Mã mẫu',d.id]]
+    .map(([k,v])=>`<dt>${k}</dt><dd>${k==='Landing page'?(v||'—'):TTN(v)}</dd>`).join('');
+  $('#ttBtn').innerHTML=`<a href="https://ads.tiktok.com/business/creativecenter/topads/${esc(d.id)}/pc/en" target="_blank" rel="noopener">Xem video trên Creative Center ↗</a>`+(dom?`<button class="pri" type="button" id="ttScan">Quét thương hiệu ${esc(dom)}</button>`:'');
+  if(dom)$('#ttScan').onclick=()=>{$('#ttd').close();$('#heroQ').value=dom;scan(dom,$('#ctry').value);window.scrollTo({top:0,behavior:'smooth'})};
+  $('#ttMsg').textContent='Creative Center không công khai ngày bắt đầu chạy và số lượt hiển thị của mẫu Top Ads.';
+  if(!$('#ttd').open)$('#ttd').showModal();
+}
+async function openTT(id){
+  const a=ads.find(x=>x.id==='t'+id);
+  if(a&&a.tt&&(a.tt.region||a.tt.ctr||a.tt.landing))return showTT({...a.tt,id});
+  showTT({id,caption:a?a.hook:'Đang tải…'});$('#ttMsg').textContent='Đang đọc chi tiết từ Creative Center…';
+  try{const r=await fetch('/api/tiktok?id='+encodeURIComponent(id)+'&country='+$('#ctry').value);const d=await r.json();if(!r.ok)throw new Error(d.error||r.status);if(a)a.tt=d;showTT({...d,id})}
+  catch(e){$('#ttMsg').textContent='Không đọc được chi tiết: '+e.message}
+}
+$('#ttClose').onclick=()=>$('#ttd').close();
 function renderRecent(){$('#chipsB').innerHTML=recent.length?'<span class="mute" style="align-self:center">Đã quét gần đây:</span>'+recent.map(x=>`<button type="button" data-q="${esc(x.q)}" data-c="${esc(x.country)}">${esc(x.label)} · ${esc(x.country)}</button>`).join(''):''}
 function loadRecent(){fetch('/api/recent').then(r=>r.ok?r.json():{list:[]}).then(d=>{recent=d.list||[];renderRecent()}).catch(()=>{})}
 const P=new URLSearchParams(location.search);

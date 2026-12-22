@@ -40,7 +40,10 @@ const slug = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ
 
 // Phân tích ô tìm kiếm: tên thương hiệu, tên miền, link fanpage
 function parseQuery(raw) {
-  const q = String(raw || '').trim().slice(0, 100);
+  const full = String(raw || '').trim();
+  const tt = full.match(/tiktok\.com\/business\/creativecenter\/(?:inspiration\/)?topads\/(\d{8,25})/i) || full.match(/^tt:(\d{8,25})$/i);
+  if (tt) return { q: 'tt:' + tt[1], label: 'tiktok-' + tt[1], domain: '', fbPage: '', adsLib: '', ttId: tt[1] };
+  const q = full.slice(0, 100);
   let label = q, domain = '', fbPage = '', adsLib = '';
   const url = /^https?:\/\//i.test(q) ? q : (/^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(q) ? 'https://' + q : '');
   if (url) {
@@ -91,7 +94,7 @@ function normMeta(it, p, checked) {
   const adv = pick(it, 'pageName', 'page_name');
   return {
     id: 'm' + id, platform: 'Meta', brand: p.label, advertiser: adv,
-    own: !!p.fbPage || !!p.adsLib || norm(adv).includes(norm(p.label)) || norm(pick(it, 'pageUrl')).includes(norm(p.label)),
+    own: !!p.fbPage || !!p.adsLib || norm(adv).includes(norm(p.label)) || norm(pick(it, 'pageUrl')).includes(norm(p.label)) || (!!p.domain && String(pick(it, 'linkUrl', 'linkCaption')).toLowerCase().includes(p.domain)),
     start: toDate(pick(it, 'startDate', 'start_date')), end: toDate(pick(it, 'endDate')),
     status: pick(it, 'isActive') === false ? 'stopped' : 'active', checked,
     format: video ? 'video' : Number(pick(it, 'cardsCount')) > 1 ? 'carousel' : 'image',
@@ -125,22 +128,74 @@ function normGoogle(it, p, checked) {
   };
 }
 function normTiktok(it, p, checked) {
-  const id = pick(it, 'id', 'adId', 'material_id', 'materialId');
-  const ctr = pick(it, 'ctr', 'ctrScore', 'ctr_percentile');
-  const likes = pick(it, 'likes', 'like', 'likeCount');
+  const id = String(pick(it, 'id', 'adId', 'ad_id', 'material_id', 'materialId'));
+  const brand = pick(it, 'brandName', 'brand_name', 'brand');
+  const d = {
+    region: pick(it, 'region', 'country', 'countryCode'), industry: pick(it, 'industry', 'industryName', 'industry_key'),
+    objective: pick(it, 'objective', 'objectiveName', 'objective_key'), brand,
+    landing: pick(it, 'landingPage', 'landing_page', 'landingPageUrl'), caption: pick(it, 'adTitle', 'ad_title', 'title', 'caption'),
+    likes: pick(it, 'likes', 'like', 'likeCount'), comments: pick(it, 'comments', 'comment', 'commentCount'), shares: pick(it, 'shares', 'share', 'shareCount'),
+    ctr: pick(it, 'ctr', 'ctrScore', 'ctr_percentile'), budget: pick(it, 'budgetLevel', 'budget', 'cost'),
+    cover: pick(it, 'cover', 'coverUrl', 'videoCover', 'video_info.cover'), video: pick(it, 'videoUrl', 'video_url', 'video_info.video_url.720p'),
+    duration: pick(it, 'duration', 'videoDuration', 'video_info.duration'),
+  };
+  return ttRecord(id, d, p, checked);
+}
+function ttRecord(id, d, p, checked) {
+  const brand = /^not mention/i.test(d.brand || '') ? '' : d.brand;
+  const fmtCtr = v => v === '' || v == null ? '' : /top/i.test(String(v)) ? String(v) : `CTR ${v}`;
   return {
-    id: 't' + id, platform: 'TikTok', brand: p.label, advertiser: pick(it, 'brandName', 'brand_name', 'brand'),
-    own: norm(pick(it, 'brandName', 'brand_name', 'brand')).includes(norm(p.label)),
-    start: toDate(pick(it, 'firstShown', 'createTime', 'create_time')), end: '', status: 'active', checked,
-    format: 'video',
-    hook: clip(pick(it, 'adTitle', 'ad_title', 'title', 'caption'), 140) || '(Top Ad TikTok)',
-    url: pick(it, 'detailUrl', 'url') || `https://ads.tiktok.com/business/creativecenter/topads/${id}/pc/en`,
-    landing: pick(it, 'landingPage', 'landing_page'),
-    thumbUrl: pick(it, 'cover', 'coverUrl', 'videoCover', 'video_info.cover') || '',
-    placements: [],
-    notes: [ctr !== '' ? `CTR ${ctr}` : '', likes !== '' ? `${likes} likes` : '', pick(it, 'budgetLevel', 'cost', 'budget') ? `Ngân sách: ${pick(it, 'budgetLevel', 'cost', 'budget')}` : ''].filter(Boolean).join(' · '),
+    id: 't' + id, platform: 'TikTok', brand: p.label, advertiser: brand || (d.landing ? hostOf(d.landing) : ''),
+    own: !!p.ttId || norm(brand).includes(norm(p.label)) || (!!p.domain && String(d.landing || '').toLowerCase().includes(p.domain)),
+    start: '', end: '', status: 'active', checked, format: 'video',
+    hook: clip(d.caption, 140) || '(Top Ad TikTok)',
+    url: `https://ads.tiktok.com/business/creativecenter/topads/${id}/pc/en`,
+    landing: d.landing || '', thumbUrl: d.cover || '', placements: [],
+    notes: [fmtCtr(d.ctr), d.likes !== '' && d.likes != null ? `${d.likes} likes` : '', d.budget ? `Ngân sách: ${d.budget}` : ''].filter(Boolean).join(' · '),
+    tt: { ...d, brand: brand || '', id },
   };
 }
+const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, '') } catch { return '' } };
+
+// Đọc chi tiết 1 mẫu Top Ad từ trang Creative Center (HTML do máy chủ dựng sẵn)
+function parseCC(html, id) {
+  const dec = t => String(t || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
+  const info = {};
+  for (const m of html.matchAll(/BasicInfoItem_title[^"]*">([^<]+)<\/span>([\s\S]*?)(?=<div class="BasicInfoItem_container|<\/div><\/div><\/div><div>|$)/g)) {
+    const k = dec(m[1]).toLowerCase(); const href = (m[2].match(/href="([^"]+)"/) || [])[1];
+    info[k] = href ? dec(href) : dec(m[2]);
+  }
+  const met = {};
+  for (const m of html.matchAll(/TopadsDetailPage_label[^"]*">([^<]+)<\/span><span class="TopadsDetailPage_value[^"]*">([^<]*)<\/span>/g)) met[dec(m[1]).toLowerCase()] = dec(m[2]);
+  const og = (html.match(/property="og:image"\s+content="([^"]+)"/) || html.match(/content="([^"]+)"\s+property="og:image"/) || [])[1] || '';
+  const title = dec((html.match(/<title>([^<]*)<\/title>/) || [])[1]).replace(/\s+from TikTok Top Ads.*$/i, '');
+  const vid = (html.match(/xgplayerContainer(v[0-9a-z]+)/) || [])[1] || '';
+  if (!info['region'] && !met['likes'] && !title) return null;
+  return {
+    region: info['region'] || '', industry: info['industry'] || '', objective: info['objective'] || '', brand: info['brand name'] || '',
+    landing: info['landing page'] || '', caption: info['ad caption'] || title, likes: met['likes'] ?? '', comments: met['comments'] ?? '',
+    shares: met['shares'] ?? '', ctr: met['ctr'] || '', budget: met['budget'] || '', cover: og, videoId: vid, duration: '', video: '',
+  };
+}
+async function fetchCC(id, country) {
+  const url = `https://ads.tiktok.com/business/creativecenter/topads/${id}/pc/en?countryCode=${country || 'VN'}&period=180`;
+  let html = '';
+  try {
+    const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36', 'accept-language': 'en' } });
+    if (r.ok) html = await r.text();
+  } catch { }
+  let d = html && parseCC(html, id);
+  if (!d) {
+    if (!TOKEN) throw Object.assign(new Error('Chưa cấu hình APIFY_TOKEN trên Vercel.'), { code: 500 });
+    const r = await fetch('https://web-fetch.apify.actor/', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${TOKEN}` }, body: JSON.stringify({ url, formats: ['html'] }) });
+    const j = await r.json().catch(() => ({}));
+    d = j.html && parseCC(j.html, id);
+    if (d && !d.cover) d.cover = ((j.metadata && j.metadata.openGraph) || []).find(x => x.property === 'og:image')?.content || '';
+  }
+  if (!d) throw Object.assign(new Error('Không đọc được trang Creative Center của mẫu này (có thể đã bị gỡ).'), { code: 404 });
+  return { id, url, ...d };
+}
+
 const NORM = { meta: normMeta, google: normGoogle, tiktok: normTiktok };
 
 function send(res, code, obj) {
@@ -148,4 +203,4 @@ function send(res, code, obj) {
   res.status(code).json(obj);
 }
 
-module.exports = { apify, kvGet, kvPut, slug, parseQuery, inputs, ACTORS, NORM, CACHE_HOURS, MAX_SCANS, today, send };
+module.exports = { fetchCC, ttRecord, hostOf, apify, kvGet, kvPut, slug, parseQuery, inputs, ACTORS, NORM, CACHE_HOURS, MAX_SCANS, today, send };

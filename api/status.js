@@ -28,7 +28,12 @@ module.exports = async (req, res) => {
       const seen = new Set(); for (const a of list) if (!seen.has(a.id)) { seen.add(a.id); ads.push(a) }
       sources[s] = { ok: true, count: seen.size, run: r.id, ...(seen.size ? {} : { note: String(r.msg || '').slice(0, 300) }) };
     }
-    const out = { status: 'done', startedAt: rec.startedAt, finishedAt: Date.now(), checked, query: rec.query, sources, ads };
+    if (rec.seed) {
+      const t = L.ttRecord(rec.seed.id, rec.seed, rec.query, checked);
+      if (!ads.some(x => x.id === t.id)) ads.unshift(t);
+      sources.tiktok = { ok: true, count: ads.filter(x => x.platform === 'TikTok').length };
+    }
+    const out = { status: 'done', seed: rec.seed || null, startedAt: rec.startedAt, finishedAt: Date.now(), checked, query: rec.query, sources, ads };
     await L.kvPut(key, out);
     L.send(res, 200, { key, ...out });
   } catch (e) { L.send(res, e.code || 500, { error: String(e.message || e) }) }
